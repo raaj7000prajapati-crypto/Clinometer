@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Precision Clinometer</title>
+    <style>
+        :root {
+            /* Science/Engineering Palette - Dark Mode Default */
+            --bg-primary: #0b0e14;
+            --bg-secondary: #161b24;
+            --bg-tertiary: #1f293a;
+            --accent-color: #00f3ff;
+            /* Cyan */
+            --accent-glow: rgba(0, 243, 255, 0.2);
+            --text-primary: #e0e6ed;
+            --text-secondary: #94a3b8;
+            --border-color: #2d3748;
+            --grid-line: rgba(45, 55, 72, 0.5);
+            --success-color: #00ff9d;
+
+            --font-stack: 'Inter', system-ui, -apple-system, sans-serif;
+            --mono-stack: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f0f4f8;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #e2e8f0;
+            --accent-color: #0066cc;
+            /* Deep Blue */
+            --accent-glow: rgba(0, 102, 204, 0.1);
+            --text-primary: #1a202c;
+            --text-secondary: #4a5568;
+            --border-color: #cbd5e0;
+            --grid-line: rgba(203, 213, 224, 0.5);
+            --success-color: #008000;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: var(--font-stack);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Ambient Grid Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-secondary);
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-family: var(--font-stack);
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--accent-color);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn-icon {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .btn-icon:hover {
+            background-color: var(--bg-tertiary);
+            color: var(--accent-color);
+        }
+
+        main {
+            position: relative;
+            z-index: 5;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            gap: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (min-width: 968px) {
+            main {
+                flex-direction: row;
+                align-items: stretch;
+            }
+        }
+
+        /* Controls Panel */
+        .controls-panel {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            flex: 1;
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.2);
+        }
+
+        @media (min-width: 968px) {
+            .controls-panel {
+                max-width: 420px;
+            }
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.25rem;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 1px var(--accent-color);
+        }
+
+        input[type="number"] {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-family: var(--mono-stack);
+            font-size: 1.25rem;
+            font-weight: 500;
+            width: 100%;
+            padding: 0.5rem 1rem;
+            outline: none;
+            -moz-appearance: textfield;
+        }
+
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .unit-badge {
+            padding: 0.5rem 1rem;
+            color: var(--text-secondary);
+            font-family: var(--mono-stack);
+            font-size: 0.875rem;
+            font-weight: 600;
+            border-left: 1px solid var(--border-color);
+            min-width: 60px;
+            text-align: center;
+            user-select: none;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            margin-bottom: 2rem;
+            padding: 0.5rem;
+            border-radius: 6px;
+        }
+
+        .checkbox-wrapper:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            outline: none;
+            margin-top: 0.5rem;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-glow);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        /* Results Display */
+        .results-container {
+            margin-top: auto;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .result-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .result-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .result-value {
+            font-family: var(--mono-stack);
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .result-unit {
+            font-size: 1rem;
+            color: var(--text-secondary);
+        }
+
+        /* Switch Toggle */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--bg-tertiary);
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: var(--text-secondary);
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--accent-color);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(24px);
+            background-color: white;
+        }
+
+        /* Visualization Panel */
+        .vis-panel {
+            flex: 2;
+            background-color: var(--bg-primary);
+            /* Slightly distinct from page bg if needed, or keeping transparent */
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            min-height: 400px;
+        }
+
+        .vis-container {
+            width: 100%;
+            height: 100%;
+            padding: 2rem;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .vis-path {
+            fill: rgba(0, 243, 255, 0.1);
+            stroke: var(--accent-color);
+            stroke-width: 2;
+            vector-effect: non-scaling-stroke;
+            transition: d 0.3s ease-out;
+        }
+
+        [data-theme="light"] .vis-path {
+            fill: rgba(0, 102, 204, 0.1);
+        }
+
+        .vis-grid {
+            stroke: var(--grid-line);
+            stroke-width: 1;
+            vector-effect: non-scaling-stroke;
+        }
+
+        .vis-dashed {
+            stroke-dasharray: 4 4;
+            stroke: var(--text-secondary);
+            stroke-width: 1;
+        }
+
+        .vis-label {
+            fill: var(--text-primary);
+            font-family: var(--mono-stack);
+            font-size: 14px;
+            text-anchor: middle;
+            transition: x 0.3s ease-out, y 0.3s ease-out;
+        }
+
+        .vis-angle-arc {
+            fill: none;
+            stroke: var(--success-color);
+            stroke-width: 2;
+        }
+
+        /* Tooltip Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .modal.open {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 500px;
+            position: relative;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .modal h2 {
+            color: var(--accent-color);
+            margin-bottom: 1rem;
+        }
+
+        .modal p {
+            line-height: 1.6;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        /* Footer Info */
+        .footer-tag {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-top: 1rem;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M21 21H3l9-18 9 18z"></path>
+                <path d="M12 21v-8"></path>
+            </svg>
+            CLINOMETER
+        </div>
+        <div class="header-controls">
+            <button class="btn-icon" id="info-btn" aria-label="Information">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+            </button>
+            <button class="btn-icon" id="theme-toggle" aria-label="Toggle Theme">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" class="moon">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Controls Section -->
+        <section class="controls-panel">
+            <div class="label-row" style="margin-bottom: -1rem;">
+                <label>Settings</label>
+            </div>
+
+            <div style="display: flex; gap: 2rem; align-items: center;">
+                <label class="checkbox-wrapper" style="margin: 0; padding-left: 0;">
+                    <div class="switch">
+                        <input type="checkbox" id="unit-toggle">
+                        <span class="slider"></span>
+                    </div>
+                    <span id="unit-label-text"
+                        style="font-weight: 500; font-family: var(--mono-stack); color: var(--text-primary);">METRIC
+                        (m)</span>
+                </label>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0.5rem 0;">
+
+            <!-- Angle Input -->
+            <div class="input-group">
+                <div class="label-row">
+                    <label for="angle-number">Angle of Elevation</label>
+                    <span style="font-family: var(--mono-stack); color: var(--accent-color); font-size: 0.875rem;">0° -
+                        90°</span>
+                </div>
+                <div class="input-wrapper">
+                    <input type="number" id="angle-number" min="0" max="90" value="45" step="0.1">
+                    <div class="unit-badge">DEG</div>
+                </div>
+                <input type="range" id="angle-slider" min="0" max="90" value="45" step="0.1">
+            </div>
+
+            <!-- Base Distance Input -->
+            <div class="input-group">
+                <div class="label-row">
+                    <label for="distance-input">Base Distance</label>
+                </div>
+                <div class="input-wrapper">
+                    <input type="number" id="distance-input" min="0.1" value="10" step="0.1">
+                    <div class="unit-badge" id="dist-unit-badge">m</div>
+                </div>
+            </div>
+
+            <div style="flex: 1;"></div>
+
+            <!-- Results -->
+            <div class="results-container">
+                <div class="result-item">
+                    <span class="result-label">Object Height</span>
+                    <div>
+                        <span class="result-value" id="res-height">10.00</span>
+                        <span class="result-unit" id="res-unit-h">m</span>
+                    </div>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Hypotenuse (LOS)</span>
+                    <div>
+                        <span class="result-value" id="res-hypo">14.14</span>
+                        <span class="result-unit" id="res-unit-l">m</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Visualization Section -->
+        <section class="vis-panel" id="vis-panel">
+            <div class="vis-container">
+                <svg id="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet">
+                    <!-- Definitions for gradients/markers if needed -->
+                    <defs>
+                        <linearGradient id="tri-fill" x1="0" y1="1" x2="0" y2="0">
+                            <stop offset="0%" stop-color="var(--accent-color)" stop-opacity="0.2" />
+                            <stop offset="100%" stop-color="var(--accent-color)" stop-opacity="0.05" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Coordinate Grid (Static Background) -->
+                    <g id="grid-lines" class="vis-grid">
+                        <line x1="40" y1="260" x2="360" y2="260" /> <!-- X Axis -->
+                        <line x1="40" y1="260" x2="40" y2="40" /> <!-- Y Axis -->
+                    </g>
+
+                    <!-- Dynamic Elements Group -->
+                    <g id="dynamic-shapes">
+                        <!-- Main Triangle -->
+                        <path id="triangle-path" d="M40,260 L240,260 L240,60 Z" fill="url(#tri-fill)"
+                            stroke="var(--accent-color)" stroke-width="2" stroke-linejoin="round" />
+
+                        <!-- Angle Arc -->
+                        <path id="angle-arc" class="vis-angle-arc" d="M70,260 A30,30 0 0,0 65,240" />
+
+                        <!-- Labels -->
+                        <text id="lbl-angle" class="vis-label" x="80" y="250">45°</text>
+                        <text id="lbl-height" class="vis-label" x="250" y="160" style="text-anchor: start;">H =
+                            10m</text>
+                        <text id="lbl-dist" class="vis-label" x="140" y="280">10m</text>
+                        <text id="lbl-hypo" class="vis-label" x="150" y="140"
+                            style="fill: var(--text-secondary); font-size: 12px;">LOS</text>
+
+                        <!-- Object Representation (Generic Block/Building) -->
+                        <rect id="object-ref" x="240" y="60" width="10" height="200" fill="var(--bg-tertiary)"
+                            stroke="var(--border-color)" stroke-width="1" opacity="0.5" />
+                    </g>
+                </svg>
+            </div>
+        </section>
+    </main>
+
+    <div class="footer-tag">
+        <p>Interactive Clinometer Tool • Calculations performed locally</p>
+        <p class="guidance-text">Under the guidance of <strong>Mr. Pranay Kumar Jain</strong><br>U.D.T. (Education
+            Department)</p>
+    </div>
+
+    <style>
+        .guidance-text {
+            margin-top: 0.75rem;
+            color: var(--accent-color);
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            opacity: 0.9;
+        }
+    </style>
+
+    <!-- Info Modal -->
+    <div class="modal" id="info-modal">
+        <div class="modal-content">
+            <button class="close-modal">&times;</button>
+            <h2>How it works</h2>
+            <p><strong>Trigonometry in Action:</strong> This tool uses basic right-angle trigonometry to calculate the
+                height of an object.</p>
+            <p>1. <strong>Measure Distance:</strong> Stand at a known distance from the object (Base Distance).</p>
+            <p>2. <strong>Measure Angle:</strong> Use a physical clinometer or phone app to measure the angle from your
+                eye level to the top of the object.</p>
+            <p>The app calculates:</p>
+            <ul style="margin-left: 1.5rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                <li><strong>Height</strong> = Base × tan(Angle)</li>
+                <li><strong>Line-of-Sight</strong> = Base / cos(Angle)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            angle: 45,      // degrees
+            distance: 10,   // units
+            isMetric: true, // true = meters, false = feet
+            theme: 'dark'
+        };
+
+        // --- DOM Elements ---
+        const el = {
+            angleNumber: document.getElementById('angle-number'),
+            angleSlider: document.getElementById('angle-slider'),
+            distInput: document.getElementById('distance-input'),
+            unitToggle: document.getElementById('unit-toggle'),
+            unitLabel: document.getElementById('unit-label-text'),
+            themeToggle: document.getElementById('theme-toggle'),
+            distBadge: document.getElementById('dist-unit-badge'),
+
+            resHeight: document.getElementById('res-height'),
+            resHypo: document.getElementById('res-hypo'),
+            resUnitH: document.getElementById('res-unit-h'),
+            resUnitL: document.getElementById('res-unit-l'),
+
+            // SVG Elements
+            triPath: document.getElementById('triangle-path'),
+            angleArc: document.getElementById('angle-arc'),
+            lblAngle: document.getElementById('lbl-angle'),
+            lblHeight: document.getElementById('lbl-height'),
+            lblDist: document.getElementById('lbl-dist'),
+            lblHypo: document.getElementById('lbl-hypo'),
+            objRef: document.getElementById('object-ref'),
+
+            // Modal
+            infoBtn: document.getElementById('info-btn'),
+            infoModal: document.getElementById('info-modal'),
+            closeModal: document.querySelector('.close-modal')
+        };
+
+        // --- Core Logic ---
+        function calculate() {
+            // Convert angle to radians for Math functions
+            const radians = state.angle * (Math.PI / 180);
+
+            const height = state.distance * Math.tan(radians);
+            const hypotenuse = state.distance / Math.cos(radians);
+
+            return { height, hypotenuse };
+        }
+
+        function updateUI() {
+            const { height, hypotenuse } = calculate();
+            const unit = state.isMetric ? 'm' : 'ft';
+
+            // Update Inputs (sync slider and number)
+            el.angleNumber.value = state.angle;
+            el.angleSlider.value = state.angle;
+
+            // Update Text Results
+            el.resHeight.textContent = height.toFixed(2);
+            el.resHypo.textContent = hypotenuse.toFixed(2);
+            el.resUnitH.textContent = unit;
+            el.resUnitL.textContent = unit;
+            el.distBadge.textContent = unit;
+            el.unitLabel.textContent = state.isMetric ? 'METRIC (m)' : 'IMPERIAL (ft)';
+
+            // Update Visualization
+            drawTriangle(state.angle, height, state.distance);
+        }
+
+        function drawTriangle(angleDeg, realHeight, realDist) {
+            // SVG setup
+            const svgWidth = 400;
+            const svgHeight = 300;
+            const margin = 40;
+
+            const originX = margin;
+            const originY = svgHeight - margin; // Bottom-left origin (40, 260)
+
+            // Normalize for Visualization
+            // We want the triangle to fill the view nicely without clipping.
+            // Max width available = 320, Max height available = 220
+            const maxW = svgWidth - (margin * 2);
+            const maxH = svgHeight - (margin * 2);
+
+            // Determine scaling factor
+            // Start with a base scale based on distance
+            // If height explodes (high angle), constrain by height
+            // If angle is 0, height is 0.
+
+            // Visual logic: 
+            // We can't use 1:1 scale for pixels:meters because values vary wildly.
+            // We'll normalize the "Base" to a fixed width usually, unless the angle is very steep,
+            // then we scale down so height fits.
+
+            let scaleX = maxW;
+            let scaleY = realHeight > 0 ? (realHeight / realDist) * scaleX : 0;
+
+            // If the resulting Y is too tall for current maxW, scale everything down
+            if (scaleY > maxH) {
+                const ratio = maxH / scaleY;
+                scaleY = maxH;
+                scaleX = scaleX * ratio;
+            }
+
+            // Clamping for extreme low values usually not needed due to logic, 
+            // but ensure we have minimums for visibility? 
+            // Let's just stick to the proportional math.
+
+            const p1 = { x: originX, y: originY }; // Vertex (Observer)
+            const p2 = { x: originX + scaleX, y: originY }; // Right angle base
+            const p3 = { x: originX + scaleX, y: originY - scaleY }; // Top
+
+            // Draw Paths
+            const d = `M${p1.x},${p1.y} L${p2.x},${p2.y} L${p2.x},${p3.y} Z`;
+            el.triPath.setAttribute('d', d);
+
+            // Update Labels Positions
+            const unit = state.isMetric ? 'm' : 'ft';
+
+            // Base Label
+            el.lblDist.setAttribute('x', originX + (scaleX / 2));
+            el.lblDist.setAttribute('y', originY + 20);
+            el.lblDist.textContent = `${state.distance} ${unit}`;
+
+            // Height Label
+            el.lblHeight.setAttribute('x', p2.x + 10);
+            el.lblHeight.setAttribute('y', p2.y - (scaleY / 2));
+            el.lblHeight.textContent = `h = ${realHeight.toFixed(1)}${unit}`;
+
+            // Hypotenuse Label
+            el.lblHypo.setAttribute('x', originX + (scaleX / 2) - 20); // shift left slightly
+            el.lblHypo.setAttribute('y', originY - (scaleY / 2) - 10); // shift up above line
+
+            // Angle Arc logic
+            // Draw an arc of radius 30 from p1
+            const arcR = 30;
+            if (angleDeg > 0 && scaleX > 20) {
+                // Calculate end point of arc
+                const radians = angleDeg * (Math.PI / 180);
+                const arcEndX = originX + Math.cos(radians) * arcR;
+                const arcEndY = originY - Math.sin(radians) * arcR;
+
+                // SVG Path for Arc: M startX startY A rx ry x-axis-rotation large-arc-flag sweep-flag endX endY
+                const arcD = `M${originX + arcR},${originY} A${arcR},${arcR} 0 0,0 ${arcEndX},${arcEndY}`;
+                el.angleArc.setAttribute('d', arcD);
+                el.angleArc.style.display = 'block';
+
+                // Angle Label Position
+                el.lblAngle.setAttribute('x', originX + 50);
+                el.lblAngle.setAttribute('y', originY - 10);
+                el.lblAngle.textContent = `${state.angle}°`;
+            } else {
+                el.angleArc.style.display = 'none';
+            }
+
+            // Reference Object (Visual sugar)
+            // Just a rect at the destination
+            el.objRef.setAttribute('x', p2.x);
+            el.objRef.setAttribute('y', p3.y);
+            el.objRef.setAttribute('height', scaleY);
+        }
+
+
+        // --- Event Listeners ---
+        function handleAngleChange(e) {
+            let val = parseFloat(e.target.value);
+            if (isNaN(val)) return;
+            // Clamp
+            if (val < 0) val = 0;
+            if (val > 89.9) val = 89.9; // Avoid Infinity tan(90)
+
+            state.angle = val;
+            updateUI();
+        }
+
+        el.angleNumber.addEventListener('input', handleAngleChange);
+        el.angleSlider.addEventListener('input', handleAngleChange);
+
+        el.distInput.addEventListener('input', (e) => {
+            let val = parseFloat(e.target.value);
+            if (isNaN(val) || val < 0.1) val = 0.1;
+            state.distance = val;
+            updateUI();
+        });
+
+        el.unitToggle.addEventListener('change', (e) => {
+            // Logic: Just swap label. 
+            // In a real app we might want to convert the values, 
+            // but for a calculator usually user inputs current measured values.
+            // Requirement didn't enforce auto-conversion, so we just switch modes.
+            state.isMetric = !e.target.checked; // checked means "Imperial" in usual toggle UI if right is active? 
+            // Wait, UI says [ ] METRIC. If I check it, slider moves right.
+            // Let's assume unchecked = Metric (default), checked = Imperial.
+            state.isMetric = !e.target.checked;
+
+            updateUI();
+        });
+
+        el.themeToggle.addEventListener('click', () => {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', state.theme);
+
+            // Icon update
+            const svg = el.themeToggle.querySelector('svg');
+            if (state.theme === 'light') {
+                svg.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+            } else {
+                svg.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+            }
+        });
+
+        // Modal
+        el.infoBtn.addEventListener('click', () => {
+            el.infoModal.classList.add('open');
+        });
+        el.closeModal.addEventListener('click', () => {
+            el.infoModal.classList.remove('open');
+        });
+        el.infoModal.addEventListener('click', (e) => {
+            if (e.target === el.infoModal) el.infoModal.classList.remove('open');
+        });
+
+
+        // Init
+        // Set initial state matching DOM
+        state.isMetric = !el.unitToggle.checked;
+        updateUI();
+
+    </script>
+</body>
+
+</html>
