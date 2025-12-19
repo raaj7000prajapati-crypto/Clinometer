@@ -143,6 +143,48 @@
             }
         }
 
+        @media (min-width: 968px) {
+            main {
+                flex-direction: row;
+                align-items: stretch;
+            }
+        }
+
+        .school-name {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: var(--font-stack);
+            font-weight: 600;
+            font-size: 1.125rem;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            text-align: center;
+            white-space: nowrap;
+            background: linear-gradient(90deg, var(--accent-color), #fff);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.9;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .school-name {
+                position: static;
+                transform: none;
+                order: 3;
+                width: 100%;
+                margin-top: 1rem;
+                font-size: 0.875rem;
+            }
+
+            header {
+                flex-wrap: wrap;
+            }
+        }
+
         /* Controls Panel */
         .controls-panel {
             background-color: var(--bg-secondary);
@@ -490,6 +532,7 @@
             </svg>
             CLINOMETER
         </div>
+        <div class="school-name">Gov H.S.S. Satpadahat</div>
         <div class="header-controls">
             <button class="btn-icon" id="info-btn" aria-label="Information">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
